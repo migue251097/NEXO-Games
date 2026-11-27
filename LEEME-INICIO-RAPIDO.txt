@@ -1,0 +1,7 @@
+NEXO Games - inicio rapido e identidad visual
+1. Cerrar NEXO y yarn dev. Extraer en la raiz del proyecto.
+2. Ejecutar PREPARAR-INICIO-RAPIDO.bat una vez. No instala dependencias ni recompila Rust.
+3. Ejecutar ABRIR-NEXO.bat y verificar que la app funciona con la compilacion local.
+4. Cerrar NEXO completamente (tambien en la bandeja), ejecutar CREAR-ACCESO-DIRECTO.bat y abrir el acceso NEXO Games del escritorio.
+5. Tras cambiar codigo o usar yarn dev, volver a ejecutar PREPARAR-INICIO-RAPIDO.bat antes de usar el acceso directo. No mover la carpeta del proyecto.
+Los iconos reemplazan los recursos de ventana, bandeja y futuros paquetes Windows. No cambian el icono incrustado en electron.exe; el acceso tiene su propio icono. No es un instalador independiente. Si el acceso directo no abre, probar ABRIR-NEXO.bat para ver el error. No se modifican package.json, .env, archivos TS, biblioteca ni partidas.

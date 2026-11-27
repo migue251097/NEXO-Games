@@ -1,0 +1,13 @@
+.nexo-theme-store { display: grid; gap: 14px; padding: 16px; border: 1px solid rgba(128,128,128,.35); border-radius: 8px; min-width: 0;
+  &__header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  h3 { margin: 0 0 6px; font-size: 16px; }
+  p { margin: 0; line-height: 1.5; }
+  &__controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  input { background: transparent; color: inherit; border: 1px solid rgba(128,128,128,.5); border-radius: 6px; padding: 8px; min-width: 0; }
+  &__grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(210px,100%),1fr)); gap: 12px; }
+  &__card { display: grid; align-content: start; gap: 8px; padding: 10px; border: 1px solid rgba(128,128,128,.35); border-radius: 8px; overflow-wrap: anywhere; min-width: 0; }
+  &__card img { width: 100%; aspect-ratio: 16/9; object-fit: contain; background: rgba(128,128,128,.12); border-radius: 4px; }
+  &__card small { opacity: .75; }
+  &__file { display: grid; gap: 8px; }
+  &__error { color: #ff8998; }
+}
