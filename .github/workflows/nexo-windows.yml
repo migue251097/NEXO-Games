@@ -1,0 +1,116 @@
+name: NEXO - Windows x64
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/nexo-windows.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexo-windows-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    env:
+      HUSKY: '0'
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      MAIN_VITE_API_URL: https://hydra-api-us-east-1.losbroxas.org
+      MAIN_VITE_AUTH_URL: https://auth.hydralauncher.gg
+      MAIN_VITE_WS_URL: wss://ws.hydralauncher.gg
+      MAIN_VITE_CHECKOUT_URL: https://checkout.hydralauncher.gg
+      MAIN_VITE_NIMBUS_API_URL: https://api.hydranimbus.com
+      MAIN_VITE_EXTERNAL_RESOURCES_URL: https://assets.hydralauncher.gg
+      RENDERER_VITE_EXTERNAL_RESOURCES_URL: https://assets.hydralauncher.gg
+    steps:
+      - name: Descargar codigo
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.21.0'
+          architecture: x64
+      - name: Configurar Yarn y Rust
+        shell: pwsh
+        run: |
+          npm install --global yarn@1.22.22
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup update stable
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup default stable-x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup target add x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node --version
+          yarn --version
+          cargo --version
+      - name: Localizar Visual Studio y CRT x64
+        shell: pwsh
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (!$vs) { throw 'Visual Studio con C++ no encontrado' }
+          $crt = Get-ChildItem (Join-Path $vs 'VC\Redist\MSVC') -Directory | Sort-Object { [version]$_.Name } -Descending | ForEach-Object { Get-ChildItem (Join-Path $_.FullName 'x64') -Directory -Filter 'Microsoft.VC*.CRT' -ErrorAction SilentlyContinue } | Where-Object { Test-Path (Join-Path $_.FullName 'vcruntime140.dll') } | Select-Object -First 1
+          if (!$crt) { throw 'CRT x64 no encontrado' }
+          "NEXO_VC_REDIST_DIR=$($crt.FullName)" >> $env:GITHUB_ENV
+          Write-Host "Visual Studio: $vs"
+          Write-Host "CRT: $($crt.FullName)"
+      - name: Cache de Rust
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            native/hydra-native/target
+          key: nexo-win2022-rust-${{ hashFiles('native/hydra-native/Cargo.lock', 'native/hydra-native/Cargo.toml', 'native/torrent-bridge/prebuilt/x64-windows-static/inputs.sha256') }}
+      - name: Instalar dependencias y modulos nativos
+        shell: pwsh
+        run: |
+          yarn install --frozen-lockfile --non-interactive
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Comprobar Ludusavi
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD 'ludusavi\ludusavi.exe'
+          $valid = $false
+          if (Test-Path $exe) {
+            try { $v = & $exe --version; $valid = ($LASTEXITCODE -eq 0 -and "$v" -match '0\.29\.0') } catch { $valid = $false }
+          }
+          if (!$valid) {
+            $zip = Join-Path $env:RUNNER_TEMP 'ludusavi.zip'
+            Invoke-WebRequest -Uri 'https://github.com/mtkennerly/ludusavi/releases/download/v0.29.0/ludusavi-v0.29.0-win64.zip' -OutFile $zip
+            Expand-Archive -Path $zip -DestinationPath (Join-Path $PWD 'ludusavi') -Force
+          }
+          & $exe --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force -Path seeds | Out-Null
+      - name: Compilar interfaz y proceso principal
+        shell: pwsh
+        run: |
+          yarn electron-vite build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path 'out/main/index.js') -or !(Test-Path 'out/renderer/index.html')) { throw 'Compilacion incompleta' }
+      - name: Crear instalador Windows x64
+        shell: pwsh
+        run: |
+          yarn electron-builder --win nsis --x64 --publish never
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Get-ChildItem dist -Filter '*-setup.exe' -File)) { throw 'No se genero el instalador' }
+      - name: Guardar instalador de prueba
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXO-Games-Windows-x64
+          path: |
+            dist/*-setup.exe
+            dist/*.blockmap
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
