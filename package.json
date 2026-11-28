@@ -1,12 +1,12 @@
 {
   "name": "nexo-games",
-  "version": "4.4.1",
+  "version": "4.4.2",
   "description": "NEXO Games — independent Hydra fork",
   "main": "./out/main/index.js",
   "author": "Los Broxas",
   "repository": {
     "type": "git",
-    "url": "https://github.com/hydralauncher/hydra.git"
+    "url": "https://github.com/migue251097/NEXO-Games.git"
   },
   "type": "module",
   "engines": {

@@ -6,7 +6,7 @@ import "./auto-update-header.scss";
 import type { AppUpdaterEvent } from "@types";
 
 export const releasesPageUrl =
-  "https://github.com/hydralauncher/hydra/releases/latest";
+  "https://github.com/migue251097/NEXO-Games/releases/latest";
 
 export function AutoUpdateSubHeader() {
   const [isReadyToInstall, setIsReadyToInstall] = useState(false);
@@ -72,11 +72,18 @@ export function AutoUpdateSubHeader() {
             className="auto-update-sub-header__new-version-icon"
             size={12}
           />
-          {t("version_available_install", { version: newVersion })}
+          Cerrar NEXO e instalar v{newVersion}
         </button>
       </header>
     );
   }
 
-  return null;
+  return (
+    <header className="auto-update-sub-header">
+      <Link to={releasesPageUrl} className="auto-update-sub-header__new-version-link">
+        <SyncIcon className="auto-update-sub-header__new-version-icon" size={12} />
+        Actualización v{newVersion} disponible · Ver versión
+      </Link>
+    </header>
+  );
 }

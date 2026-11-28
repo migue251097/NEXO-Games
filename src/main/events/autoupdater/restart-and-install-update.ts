@@ -1,12 +1,7 @@
 import { registerEvent } from "../register-event";
-import updater from "electron-updater";
+import { UpdateManager } from "@main/services/update-manager";
 
-const { autoUpdater } = updater;
-
-export const restartAndInstallUpdate = () => {
-  autoUpdater.removeAllListeners();
-  // Independent fork: upstream updates are disabled.
-};
+export const restartAndInstallUpdate = () => UpdateManager.installDownloadedUpdate();
 
 const restartAndInstallUpdateEvent = async (
   _event: Electron.IpcMainInvokeEvent

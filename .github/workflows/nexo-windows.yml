@@ -104,6 +104,31 @@ jobs:
           yarn electron-builder --win nsis --x64 --publish never
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (!(Get-ChildItem dist -Filter '*-setup.exe' -File)) { throw 'No se genero el instalador' }
+      - name: Verificar manifiesto de actualizaciones
+        shell: pwsh
+        run: |
+          $config = 'dist/win-unpacked/resources/app-update.yml'
+          if (!(Test-Path $config)) { throw 'Falta app-update.yml en la aplicacion empaquetada' }
+          $feed = Get-Content $config -Raw
+          if ($feed -notmatch 'migue251097' -or $feed -notmatch 'NEXO-Games') { throw 'Feed de actualizaciones incorrecto' }
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $installer = Get-Item "dist/nexo-games-$version-setup.exe" -ErrorAction Stop
+          $hex = (Get-FileHash $installer.FullName -Algorithm SHA512).Hash
+          $sha = [Convert]::ToBase64String([Convert]::FromHexString($hex))
+          if (!(Test-Path 'dist/latest.yml')) {
+            # JSON is valid YAML; electron-updater reads the same fields.
+            $metadata = [ordered]@{
+              version = $version
+              files = @([ordered]@{ url = $installer.Name; sha512 = $sha; size = $installer.Length })
+              path = $installer.Name
+              sha512 = $sha
+              releaseDate = [DateTime]::UtcNow.ToString('o')
+            }
+            $metadata | ConvertTo-Json -Depth 5 | Set-Content 'dist/latest.yml' -Encoding utf8NoBOM
+          }
+          $manifest = Get-Content 'dist/latest.yml' -Raw
+          if (!$manifest.Contains($version) -or !$manifest.Contains($installer.Name) -or !$manifest.Contains($sha)) { throw 'latest.yml no coincide con el instalador' }
+          if (!(Test-Path ($installer.FullName + '.blockmap'))) { throw 'Falta blockmap' }
       - name: Guardar instalador de prueba
         uses: actions/upload-artifact@v4
         with:
@@ -111,6 +136,7 @@ jobs:
           path: |
             dist/*-setup.exe
             dist/*.blockmap
+            dist/latest.yml
           if-no-files-found: error
           retention-days: 7
           compression-level: 0

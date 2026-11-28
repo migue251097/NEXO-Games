@@ -141,6 +141,10 @@ deb:
 snap:
   allowNativeWayland: false
 npmRebuild: false
-publish: null
+publish:
+  provider: github
+  owner: migue251097
+  repo: NEXO-Games
+  releaseType: release
 electronDownload:
   mirror: https://npmmirror.com/mirrors/electron/
